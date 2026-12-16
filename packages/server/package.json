@@ -1,6 +1,6 @@
 {
   "name": "@agentor/server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AI API compatibility layer that exposes AI SDK providers as OpenAI / Anthropic compatible endpoints",
   "keywords": [
     "agentor",
@@ -39,18 +39,19 @@
   "scripts": {
     "dev": "basis build --stub",
     "build": "vp pack",
-    "prepack": "pnpm build"
+    "prepack": "pnpm build",
+    "test": "vp test run"
   },
   "dependencies": {
-    "h3": "2.0.1-rc.22",
-    "unstorage": "2.0.0-alpha.7"
+    "h3": "2.1.1",
+    "unstorage": "2.0.0-beta.0"
   },
   "devDependencies": {
     "@agentor/dashscope": "workspace:*",
-    "@anthropic-ai/sdk": "0.97.1",
-    "openai": "6.38.0"
+    "@anthropic-ai/sdk": "1.21.0",
+    "openai": "7.76.0"
   },
   "peerDependencies": {
-    "ai": ">=6.0.0"
+    "ai": "7.1.7"
   }
 }

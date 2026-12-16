@@ -21,8 +21,19 @@ function createAnthropicExecutor(): BatchItemExecutor {
 
     const result = await generateText({ model, system, messages, ...extra });
 
-    const content: Array<{ type: "text"; text: string }> = [];
+    const content: Array<
+      | { type: "text"; text: string }
+      | { type: "tool_use"; id: string; name: string; input: unknown }
+    > = [];
     if (result.text) content.push({ type: "text", text: result.text });
+    for (const toolCall of result.toolCalls) {
+      content.push({
+        type: "tool_use",
+        id: toolCall.toolCallId,
+        name: toolCall.toolName,
+        input: toolCall.input,
+      });
+    }
 
     return {
       status_code: 200,

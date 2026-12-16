@@ -1,6 +1,7 @@
 import type {
   ImageBlockParam,
   MessageCreateParamsBase,
+  MessageDeltaUsage,
   Tool,
   ToolChoice,
   ToolResultBlockParam,
@@ -14,7 +15,7 @@ import type { H3 } from "h3";
 import { HTTPError } from "h3";
 
 import type { ServerContext } from "../../types";
-import { generateId, sseEvent } from "../../utils";
+import { generateId, isInvalidRequestError, sseEvent, toJsonSchema } from "../../utils";
 
 type RequestBody = MessageCreateParamsBase & Record<string, unknown>;
 
@@ -29,6 +30,7 @@ export function convertMessages(body: RequestBody): {
     toolCallId: string;
     toolName: string;
     output: string;
+    isError: boolean;
   }> = [];
 
   for (const msg of body.messages) {
@@ -52,8 +54,14 @@ export function convertMessages(body: RequestBody): {
               type: "image",
               image: `data:${img.source.media_type};base64,${img.source.data}`,
             });
-          } else {
+          } else if (img.source.type === "url") {
             parts.push({ type: "image", image: new URL(img.source.url) });
+          } else {
+            throw new HTTPError({
+              status: 400,
+              message: "File image sources are not supported",
+              data: { errorType: "invalid_request_error", format: "anthropic" },
+            });
           }
         } else if (block.type === "tool_result") {
           const tr = block as ToolResultBlockParam;
@@ -61,18 +69,40 @@ export function convertMessages(body: RequestBody): {
           const output =
             typeof tr.content === "string"
               ? tr.content
-              : (tr.content
-                  ?.filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
-                  .map((b) => b.text)
-                  .join("\n") ?? "");
+              : (tr.content ?? [])
+                  .map((part) => {
+                    if (part.type !== "text") {
+                      throw new HTTPError({
+                        status: 400,
+                        message: `Unsupported tool_result content block: ${part.type}`,
+                        data: { errorType: "invalid_request_error", format: "anthropic" },
+                      });
+                    }
+                    return part.text;
+                  })
+                  .join("\n");
           pendingToolResults.push({
             toolCallId: tr.tool_use_id,
             toolName: "",
             output,
+            isError: tr.is_error === true,
+          });
+        } else {
+          throw new HTTPError({
+            status: 400,
+            message: `Unsupported user content block: ${block.type}`,
+            data: { errorType: "invalid_request_error", format: "anthropic" },
           });
         }
       }
 
+      if (hasToolResults && parts.length > 0) {
+        throw new HTTPError({
+          status: 400,
+          message: "Mixing tool_result with other user content blocks is not supported",
+          data: { errorType: "invalid_request_error", format: "anthropic" },
+        });
+      }
       if (hasToolResults) {
         for (const tr of pendingToolResults) {
           messages.push({
@@ -82,7 +112,9 @@ export function convertMessages(body: RequestBody): {
                 type: "tool-result",
                 toolCallId: tr.toolCallId,
                 toolName: tr.toolName,
-                output: { type: "text" as const, value: tr.output },
+                output: tr.isError
+                  ? { type: "error-text" as const, value: tr.output }
+                  : { type: "text" as const, value: tr.output },
               },
             ],
           });
@@ -111,6 +143,12 @@ export function convertMessages(body: RequestBody): {
             toolName: tu.name,
             input: tu.input,
           });
+        } else {
+          throw new HTTPError({
+            status: 400,
+            message: `Unsupported assistant content block: ${block.type}`,
+            data: { errorType: "invalid_request_error", format: "anthropic" },
+          });
         }
       }
 
@@ -125,7 +163,21 @@ export function convertMessages(body: RequestBody): {
     }
   }
 
-  const system = typeof body.system === "string" ? body.system : undefined;
+  const system =
+    typeof body.system === "string"
+      ? body.system
+      : body.system
+          ?.map((block) => {
+            if (block.cache_control) {
+              throw new HTTPError({
+                status: 400,
+                message: "System block cache_control is not supported",
+                data: { errorType: "invalid_request_error", format: "anthropic" },
+              });
+            }
+            return block.text;
+          })
+          .join("\n");
   return { messages, system };
 }
 
@@ -140,13 +192,30 @@ export function convertParams(body: RequestBody): Record<string, unknown> {
     for (const t of body.tools) {
       if ("input_schema" in t) {
         const tool = t as Tool;
-        tools[tool.name] = { description: tool.description, parameters: tool.input_schema };
+        if (tool.strict || tool.eager_input_streaming || tool.cache_control) {
+          throw new HTTPError({
+            status: 400,
+            message: `Unsupported tool option for ${tool.name}`,
+            data: { errorType: "invalid_request_error", format: "anthropic" },
+          });
+        }
+        tools[tool.name] = {
+          description: tool.description,
+          inputSchema: toJsonSchema(tool.input_schema as Record<string, unknown>),
+        };
       }
     }
     params.tools = tools;
   }
   if (body.tool_choice != null) {
     const tc = body.tool_choice as ToolChoice;
+    if ("disable_parallel_tool_use" in tc && tc.disable_parallel_tool_use) {
+      throw new HTTPError({
+        status: 400,
+        message: "tool_choice.disable_parallel_tool_use is not supported",
+        data: { errorType: "invalid_request_error", format: "anthropic" },
+      });
+    }
     if (tc.type === "auto") {
       params.toolChoice = "auto";
     } else if (tc.type === "any") {
@@ -160,31 +229,72 @@ export function convertParams(body: RequestBody): Record<string, unknown> {
   return params;
 }
 
+function getUncachedInputTokens(usage?: LanguageModelUsage): number | undefined {
+  if (usage?.inputTokenDetails?.noCacheTokens != null) {
+    return usage.inputTokenDetails.noCacheTokens;
+  }
+  if (usage?.inputTokens == null) return undefined;
+  return Math.max(
+    0,
+    usage.inputTokens -
+      (usage.inputTokenDetails?.cacheReadTokens ?? 0) -
+      (usage.inputTokenDetails?.cacheWriteTokens ?? 0),
+  );
+}
+
 export function convertUsage(usage?: LanguageModelUsage): Usage {
   return {
     cache_creation: null,
     cache_creation_input_tokens: usage?.inputTokenDetails?.cacheWriteTokens ?? null,
     cache_read_input_tokens: usage?.inputTokenDetails?.cacheReadTokens ?? null,
     inference_geo: null,
-    input_tokens: usage?.inputTokens ?? 0,
+    input_tokens: getUncachedInputTokens(usage) ?? 0,
     output_tokens: usage?.outputTokens ?? 0,
+    output_tokens_details:
+      usage?.outputTokenDetails?.reasoningTokens == null
+        ? null
+        : { thinking_tokens: usage.outputTokenDetails.reasoningTokens },
     server_tool_use: null,
     service_tier: null,
+    speed: null,
   };
 }
 
 export function mapStopReason(
   reason: string | undefined | null,
-): "end_turn" | "max_tokens" | "stop_sequence" | "tool_use" {
+):
+  | "end_turn"
+  | "max_tokens"
+  | "stop_sequence"
+  | "tool_use"
+  | "pause_turn"
+  | "refusal"
+  | "model_context_window_exceeded"
+  | null {
   switch (reason) {
     case "stop":
+    case "end_turn":
       return "end_turn";
+    case "stop_sequence":
+      return "stop_sequence";
     case "length":
+    case "max_tokens":
       return "max_tokens";
     case "tool-calls":
+    case "tool_use":
       return "tool_use";
+    case "pause-turn":
+    case "pause_turn":
+      return "pause_turn";
+    case "content-filter":
+    case "refusal":
+      return "refusal";
+    case "model_context_window_exceeded":
+      return "model_context_window_exceeded";
+    case "error":
+    case "other":
     default:
-      return "end_turn";
+      return null;
   }
 }
 
@@ -205,6 +315,13 @@ export function registerMessages(app: H3, context: ServerContext) {
 
       const model = context.registry.languageModel(body.model as never);
       const { messages, system } = convertMessages(body);
+      if (messages.length === 0) {
+        throw new HTTPError({
+          status: 400,
+          message: "Messages must not be empty",
+          data: { errorType: "invalid_request_error", format: "anthropic" },
+        });
+      }
       const params = convertParams(body);
       const providerOptions = body.providerOptions as Parameters<
         typeof generateText
@@ -212,13 +329,45 @@ export function registerMessages(app: H3, context: ServerContext) {
 
       if (body.stream) {
         const id = generateId("msg");
-        const result = streamText({ model, system, messages, ...params, providerOptions });
+        let result: ReturnType<typeof streamText>;
+        try {
+          result = streamText({ model, system, messages, ...params, providerOptions });
+        } catch (error) {
+          if (isInvalidRequestError(error)) {
+            throw new HTTPError({
+              status: 400,
+              message: error.message,
+              data: { errorType: "invalid_request_error", format: "anthropic" },
+            });
+          }
+          throw error;
+        }
         const encoder = new TextEncoder();
-        let contentIndex = 0;
 
         const stream = new ReadableStream({
           async start(controller) {
             const send = (data: string) => controller.enqueue(encoder.encode(data));
+            let contentIndex = 0;
+            let textBlock: number | null = null;
+            const openBlocks = new Set<number>();
+            const streamedToolBlocks = new Map<string, number>();
+
+            const closeBlock = (index: number) => {
+              if (!openBlocks.delete(index)) return;
+              send(
+                sseEvent(
+                  "content_block_stop",
+                  JSON.stringify({ type: "content_block_stop", index }),
+                ),
+              );
+              if (textBlock === index) textBlock = null;
+            };
+            const closeTextBlock = () => {
+              if (textBlock !== null) closeBlock(textBlock);
+            };
+            const closeOpenBlocks = () => {
+              for (const index of [...openBlocks].sort((a, b) => a - b)) closeBlock(index);
+            };
 
             send(
               sseEvent(
@@ -232,19 +381,9 @@ export function registerMessages(app: H3, context: ServerContext) {
                     content: [],
                     model: body.model,
                     stop_reason: null,
+                    stop_sequence: null,
                     usage: convertUsage(),
                   },
-                }),
-              ),
-            );
-
-            send(
-              sseEvent(
-                "content_block_start",
-                JSON.stringify({
-                  type: "content_block_start",
-                  index: contentIndex,
-                  content_block: { type: "text", text: "" },
                 }),
               ),
             );
@@ -252,49 +391,95 @@ export function registerMessages(app: H3, context: ServerContext) {
             try {
               for await (const part of result.fullStream) {
                 if (part.type === "text-delta") {
+                  if (textBlock === null) {
+                    textBlock = contentIndex++;
+                    openBlocks.add(textBlock);
+                    send(
+                      sseEvent(
+                        "content_block_start",
+                        JSON.stringify({
+                          type: "content_block_start",
+                          index: textBlock,
+                          content_block: { type: "text", text: "" },
+                        }),
+                      ),
+                    );
+                  }
                   send(
                     sseEvent(
                       "content_block_delta",
                       JSON.stringify({
                         type: "content_block_delta",
-                        index: contentIndex,
+                        index: textBlock,
                         delta: { type: "text_delta", text: part.text },
                       }),
                     ),
                   );
-                } else if (part.type === "tool-call") {
-                  send(
-                    sseEvent(
-                      "content_block_stop",
-                      JSON.stringify({
-                        type: "content_block_stop",
-                        index: contentIndex,
-                      }),
-                    ),
-                  );
-                  contentIndex++;
-
+                } else if (part.type === "tool-input-start") {
+                  closeTextBlock();
+                  const index = contentIndex++;
+                  openBlocks.add(index);
+                  streamedToolBlocks.set(part.id, index);
                   send(
                     sseEvent(
                       "content_block_start",
                       JSON.stringify({
                         type: "content_block_start",
-                        index: contentIndex,
+                        index,
                         content_block: {
                           type: "tool_use",
-                          id: part.toolCallId,
+                          id: part.id,
                           name: part.toolName,
+                          input: {},
                         },
                       }),
                     ),
                   );
-
+                } else if (part.type === "tool-input-delta") {
+                  const index = streamedToolBlocks.get(part.id);
+                  if (index !== undefined) {
+                    send(
+                      sseEvent(
+                        "content_block_delta",
+                        JSON.stringify({
+                          type: "content_block_delta",
+                          index,
+                          delta: { type: "input_json_delta", partial_json: part.delta },
+                        }),
+                      ),
+                    );
+                  }
+                } else if (part.type === "tool-call") {
+                  const streamedIndex = streamedToolBlocks.get(part.toolCallId);
+                  if (streamedIndex !== undefined) {
+                    closeBlock(streamedIndex);
+                    streamedToolBlocks.delete(part.toolCallId);
+                    continue;
+                  }
+                  closeTextBlock();
+                  const index = contentIndex++;
+                  openBlocks.add(index);
+                  send(
+                    sseEvent(
+                      "content_block_start",
+                      JSON.stringify({
+                        type: "content_block_start",
+                        index,
+                        content_block: {
+                          type: "tool_use",
+                          id: part.toolCallId,
+                          name: part.toolName,
+                          input: {},
+                        },
+                      }),
+                    ),
+                  );
                   send(
                     sseEvent(
                       "content_block_delta",
                       JSON.stringify({
                         type: "content_block_delta",
-                        index: contentIndex,
+                        index,
                         delta: {
                           type: "input_json_delta",
                           partial_json:
@@ -305,52 +490,53 @@ export function registerMessages(app: H3, context: ServerContext) {
                       }),
                     ),
                   );
-
+                  closeBlock(index);
+                } else if (part.type === "error") {
+                  closeOpenBlocks();
                   send(
                     sseEvent(
-                      "content_block_stop",
+                      "error",
                       JSON.stringify({
-                        type: "content_block_stop",
-                        index: contentIndex,
+                        type: "error",
+                        error: {
+                          type: "api_error",
+                          message:
+                            part.error instanceof Error ? part.error.message : String(part.error),
+                        },
                       }),
                     ),
                   );
-                  contentIndex++;
+                  break;
                 } else if (part.type === "finish") {
-                  send(
-                    sseEvent(
-                      "content_block_stop",
-                      JSON.stringify({
-                        type: "content_block_stop",
-                        index: contentIndex,
-                      }),
-                    ),
-                  );
+                  closeOpenBlocks();
 
+                  const usage: MessageDeltaUsage = {
+                    input_tokens: getUncachedInputTokens(part.totalUsage) ?? null,
+                    output_tokens: part.totalUsage?.outputTokens ?? 0,
+                    cache_creation_input_tokens:
+                      part.totalUsage?.inputTokenDetails?.cacheWriteTokens ?? null,
+                    cache_read_input_tokens:
+                      part.totalUsage?.inputTokenDetails?.cacheReadTokens ?? null,
+                    output_tokens_details:
+                      part.totalUsage?.outputTokenDetails?.reasoningTokens == null
+                        ? null
+                        : { thinking_tokens: part.totalUsage.outputTokenDetails.reasoningTokens },
+                    server_tool_use: null,
+                  };
                   send(
                     sseEvent(
                       "message_delta",
                       JSON.stringify({
                         type: "message_delta",
                         delta: {
-                          stop_reason: mapStopReason(part.finishReason),
-                          stop_sequence: null,
+                          stop_reason: mapStopReason(part.rawFinishReason ?? part.finishReason),
+                          stop_sequence:
+                            part.rawFinishReason === "stop_sequence" &&
+                            body.stop_sequences?.length === 1
+                              ? body.stop_sequences[0]
+                              : null,
                         },
-                        usage: {
-                          output_tokens: part.totalUsage?.outputTokens ?? 0,
-                          ...(part.totalUsage?.inputTokenDetails?.cacheWriteTokens != null
-                            ? {
-                                cache_creation_input_tokens:
-                                  part.totalUsage.inputTokenDetails.cacheWriteTokens,
-                              }
-                            : {}),
-                          ...(part.totalUsage?.inputTokenDetails?.cacheReadTokens != null
-                            ? {
-                                cache_read_input_tokens:
-                                  part.totalUsage.inputTokenDetails.cacheReadTokens,
-                              }
-                            : {}),
-                        },
+                        usage,
                       }),
                     ),
                   );
@@ -358,7 +544,7 @@ export function registerMessages(app: H3, context: ServerContext) {
                   send(sseEvent("message_stop", JSON.stringify({ type: "message_stop" })));
                 }
               }
-            } catch {
+            } catch (error) {
               send(
                 sseEvent(
                   "error",
@@ -366,13 +552,12 @@ export function registerMessages(app: H3, context: ServerContext) {
                     type: "error",
                     error: {
                       type: "api_error",
-                      message: "Stream error",
+                      message: error instanceof Error ? error.message : String(error),
                     },
                   }),
                 ),
               );
             }
-
             controller.close();
           },
         });
@@ -385,15 +570,38 @@ export function registerMessages(app: H3, context: ServerContext) {
         });
       }
 
-      const result = await generateText({
-        model,
-        system,
-        messages,
-        ...params,
-        providerOptions,
-      });
-      const content: Array<{ type: "text"; text: string }> = [];
+      let result: Awaited<ReturnType<typeof generateText>>;
+      try {
+        result = await generateText({
+          model,
+          system,
+          messages,
+          ...params,
+          providerOptions,
+        });
+      } catch (error) {
+        if (isInvalidRequestError(error)) {
+          throw new HTTPError({
+            status: 400,
+            message: error.message,
+            data: { errorType: "invalid_request_error", format: "anthropic" },
+          });
+        }
+        throw error;
+      }
+      const content: Array<
+        | { type: "text"; text: string }
+        | { type: "tool_use"; id: string; name: string; input: unknown }
+      > = [];
       if (result.text) content.push({ type: "text", text: result.text });
+      for (const toolCall of result.toolCalls) {
+        content.push({
+          type: "tool_use",
+          id: toolCall.toolCallId,
+          name: toolCall.toolName,
+          input: toolCall.input,
+        });
+      }
 
       return {
         id: generateId("msg"),
@@ -401,8 +609,11 @@ export function registerMessages(app: H3, context: ServerContext) {
         role: "assistant",
         content,
         model: body.model,
-        stop_reason: mapStopReason(result.finishReason),
-        stop_sequence: null,
+        stop_reason: mapStopReason(result.rawFinishReason ?? result.finishReason),
+        stop_sequence:
+          result.rawFinishReason === "stop_sequence" && body.stop_sequences?.length === 1
+            ? body.stop_sequences[0]
+            : null,
         stop_details: null,
         container: null,
         usage: convertUsage(result.usage),

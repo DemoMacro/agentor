@@ -629,8 +629,9 @@ const { videos } = await generateVideo({
 ## Speech Synthesis (TTS)
 
 ```typescript
-import { experimental_generateSpeech as generateSpeech } from "ai";
 import { writeFileSync } from "fs";
+
+import { experimental_generateSpeech as generateSpeech } from "ai";
 
 const { audio } = await generateSpeech({
   model: dashscope.speechModel("cosyvoice-v3-flash"),

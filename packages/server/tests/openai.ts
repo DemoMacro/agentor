@@ -525,7 +525,10 @@ async function testResponsesStream() {
   console.log("Content-Type:", response.headers.get("content-type"));
 
   const text = await response.text();
-  const chunks = text.split("\n\n").filter((line) => line.startsWith("data: "));
+  const chunks = text
+    .split("\n\n")
+    .flatMap((frame) => frame.split("\n"))
+    .filter((line) => line.startsWith("data: "));
   console.log("SSE chunks:", chunks.length);
 
   const eventTypes = new Set<string>();

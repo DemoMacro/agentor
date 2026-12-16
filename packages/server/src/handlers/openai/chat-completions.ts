@@ -9,6 +9,9 @@ import {
   buildChunk,
   buildCompletion,
   convertMessages,
+  convertUsage,
+  extractInstructions,
+  isInvalidRequestError,
   convertParams,
   generateId,
   mapFinishReason,
@@ -28,23 +31,47 @@ export function registerChatCompletions(app: H3, context: ServerContext) {
       }
 
       const model = context.registry.languageModel(body.model as never);
-      const messages = convertMessages(body.messages);
+      const { instructions, messages } = extractInstructions(convertMessages(body.messages));
       const params = convertParams(body);
       const providerOptions = body.providerOptions as Parameters<
         typeof generateText
       >[0]["providerOptions"];
 
+      if (!instructions && messages.length === 0) {
+        throw new HTTPError({
+          status: 400,
+          message: "Prompt must contain instructions or messages",
+        });
+      }
+
       if (body.stream) {
         const id = generateId("chatcmpl");
-        const result = streamText({ model, messages, ...params, providerOptions });
+        let result: ReturnType<typeof streamText>;
+        try {
+          result = streamText({ model, instructions, messages, ...params, providerOptions });
+        } catch (error) {
+          if (isInvalidRequestError(error)) {
+            throw new HTTPError({ status: 400, message: error.message });
+          }
+          throw error;
+        }
         const encoder = new TextEncoder();
+        const streamChunk = (...args: Parameters<typeof buildChunk>) => {
+          const chunk = buildChunk(...args);
+          if (includeUsage) chunk.usage = null;
+          if (includeObfuscation) chunk.obfuscation = generateId("obf");
+          return chunk;
+        };
+        const includeUsage = body.stream_options?.include_usage === true;
+        const includeObfuscation = body.stream_options?.include_obfuscation !== false;
+        let toolCallIndex = 0;
 
         const stream = new ReadableStream({
           async start(controller) {
             controller.enqueue(
               encoder.encode(
                 sseData(
-                  JSON.stringify(buildChunk(id, body.model, { role: "assistant", content: "" })),
+                  JSON.stringify(streamChunk(id, body.model, { role: "assistant", content: "" })),
                 ),
               ),
             );
@@ -54,7 +81,7 @@ export function registerChatCompletions(app: H3, context: ServerContext) {
                 if (part.type === "text-delta") {
                   controller.enqueue(
                     encoder.encode(
-                      sseData(JSON.stringify(buildChunk(id, body.model, { content: part.text }))),
+                      sseData(JSON.stringify(streamChunk(id, body.model, { content: part.text }))),
                     ),
                   );
                 } else if (part.type === "tool-call") {
@@ -62,10 +89,10 @@ export function registerChatCompletions(app: H3, context: ServerContext) {
                     encoder.encode(
                       sseData(
                         JSON.stringify(
-                          buildChunk(id, body.model, {
+                          streamChunk(id, body.model, {
                             tool_calls: [
                               {
-                                index: 0,
+                                index: toolCallIndex++,
                                 id: part.toolCallId,
                                 type: "function",
                                 function: {
@@ -82,27 +109,55 @@ export function registerChatCompletions(app: H3, context: ServerContext) {
                       ),
                     ),
                   );
+                } else if (part.type === "error") {
+                  controller.enqueue(
+                    encoder.encode(
+                      sseData(
+                        JSON.stringify({
+                          error: {
+                            message:
+                              part.error instanceof Error ? part.error.message : String(part.error),
+                            type: "server_error",
+                            param: null,
+                            code: null,
+                          },
+                        }),
+                      ),
+                    ),
+                  );
+                  break;
                 } else if (part.type === "finish") {
                   controller.enqueue(
                     encoder.encode(
                       sseData(
                         JSON.stringify(
-                          buildChunk(
-                            id,
-                            body.model,
-                            {},
-                            mapFinishReason(part.finishReason),
-                            part.totalUsage,
-                          ),
+                          streamChunk(id, body.model, {}, mapFinishReason(part.finishReason)),
                         ),
                       ),
                     ),
                   );
+                  if (includeUsage) {
+                    const usageChunk = buildChunk(id, body.model, {});
+                    usageChunk.choices = [];
+                    usageChunk.usage = convertUsage(part.totalUsage);
+                    controller.enqueue(encoder.encode(sseData(JSON.stringify(usageChunk))));
+                  }
                 }
               }
-            } catch {
+            } catch (error) {
               controller.enqueue(
-                encoder.encode(sseData(JSON.stringify(buildChunk(id, body.model, {})))),
+                encoder.encode(
+                  sseData(
+                    JSON.stringify({
+                      error: {
+                        message: error instanceof Error ? error.message : String(error),
+                        type: "server_error",
+                        param: null,
+                        code: null,
+                      },
+                    }),
+                  ),
+                ),
               );
             }
 
@@ -120,7 +175,15 @@ export function registerChatCompletions(app: H3, context: ServerContext) {
         });
       }
 
-      const result = await generateText({ model, messages, ...params, providerOptions });
+      let result: Awaited<ReturnType<typeof generateText>>;
+      try {
+        result = await generateText({ model, instructions, messages, ...params, providerOptions });
+      } catch (error) {
+        if (isInvalidRequestError(error)) {
+          throw new HTTPError({ status: 400, message: error.message });
+        }
+        throw error;
+      }
       return buildCompletion(
         result.response.id ?? generateId("chatcmpl"),
         result.response.modelId ?? body.model,
@@ -128,6 +191,7 @@ export function registerChatCompletions(app: H3, context: ServerContext) {
         result.finishReason,
         result.usage,
         result.response.timestamp,
+        result.toolCalls,
       );
     }),
   );

@@ -2,7 +2,14 @@ import { embed, generateText } from "ai";
 
 import { buildBatchKey, buildBatchResultsKey, buildFileKey, buildFileMetaKey } from "../storage";
 import type { ServerContext } from "../types";
-import { buildCompletion, convertMessages, convertParams, generateId } from "../utils";
+import {
+  buildCompletion,
+  convertMessages,
+  convertParams,
+  extractInstructions,
+  generateId,
+  isInvalidRequestError,
+} from "../utils";
 
 const BATCH_CONCURRENCY = 5;
 
@@ -229,9 +236,22 @@ export function createOpenAIExecutor(endpoint: string): BatchItemExecutor {
 
     if (endpoint === "/v1/chat/completions") {
       const model = context.registry.languageModel(body.model as string as never);
-      const messages = convertMessages((body.messages ?? []) as never);
+      const { instructions, messages } = extractInstructions(
+        convertMessages((body.messages ?? []) as never),
+      );
       const params = convertParams(body as never);
-      const result = await generateText({ model, messages, ...params });
+      let result: Awaited<ReturnType<typeof generateText>>;
+      try {
+        result = await generateText({ model, instructions, messages, ...params });
+      } catch (error) {
+        if (isInvalidRequestError(error)) {
+          return {
+            status_code: 400,
+            body: { error: { message: error.message, type: "invalid_request_error" } },
+          };
+        }
+        throw error;
+      }
       return {
         status_code: 200,
         body: buildCompletion(
@@ -240,6 +260,8 @@ export function createOpenAIExecutor(endpoint: string): BatchItemExecutor {
           result.text,
           result.finishReason,
           result.usage,
+          result.response.timestamp,
+          result.toolCalls,
         ),
       } as unknown as { status_code: number; body: Record<string, unknown> };
     }

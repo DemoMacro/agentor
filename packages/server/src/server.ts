@@ -22,26 +22,31 @@ export function createServer(options: ServerOptions): ServerInstance {
       if (error instanceof HTTPError) {
         event.res.status = error.status;
         const data = error.data as Record<string, unknown> | undefined;
-        const errorType = (data?.errorType as string) ?? "invalid_request_error";
-
-        if (data?.format === "anthropic") {
-          return {
-            type: "error",
-            error: { type: errorType, message: error.message },
-          };
+        const isAnthropic =
+          data?.format === "anthropic" || event.url.pathname.startsWith("/v1/messages");
+        const errorType =
+          (data?.errorType as string) ??
+          (error.status >= 500
+            ? isAnthropic
+              ? "api_error"
+              : "server_error"
+            : "invalid_request_error");
+        if (isAnthropic) {
+          return { type: "error", error: { type: errorType, message: error.message } };
         }
 
         return {
-          error: { message: error.message, type: errorType },
+          error: { message: error.message, type: errorType, param: null, code: null },
         };
       }
       event.res.status = 500;
       const err = error as unknown;
+      const message = err instanceof Error ? err.message : String(err);
+      if (event.url.pathname.startsWith("/v1/messages")) {
+        return { type: "error", error: { type: "api_error", message } };
+      }
       return {
-        error: {
-          message: err instanceof Error ? err.message : String(err),
-          type: "internal_error",
-        },
+        error: { message, type: "server_error", param: null, code: null },
       };
     }),
   );

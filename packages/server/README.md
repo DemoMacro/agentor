@@ -36,9 +36,9 @@ $ pnpm add @agentor/server
 ### Setup
 
 ```typescript
+import { createDashScope } from "@agentor/dashscope";
 import { createServer, openaiHandler, anthropicHandler } from "@agentor/server";
 import { createProviderRegistry } from "ai";
-import { createDashScope } from "@agentor/dashscope";
 
 const dashscope = createDashScope({ apiKey: process.env.DASHSCOPE_API_KEY });
 

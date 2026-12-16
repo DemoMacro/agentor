@@ -1,5 +1,7 @@
+import { InvalidArgumentError, InvalidPromptError, jsonSchema } from "ai";
 import type { LanguageModelUsage } from "ai";
 import type { ModelMessage } from "ai";
+import { HTTPError } from "h3";
 import type {
   ChatCompletion,
   ChatCompletionChunk,
@@ -61,13 +63,48 @@ export function sseDone(): string {
 
 // --- OpenAI Chat Conversion ---
 
+type JsonSchema = Exclude<Parameters<typeof jsonSchema>[0], Function | PromiseLike<unknown>>;
+
+// AI SDK 7 only reads 'inputSchema' (a Schema instance). Plain JSON Schema objects and the
+// legacy 'parameters' key are silently replaced with an empty schema.
+export function toJsonSchema(schema: Record<string, unknown>) {
+  return jsonSchema(schema as JsonSchema);
+}
+
+export function isInvalidRequestError(
+  error: unknown,
+): error is InstanceType<typeof InvalidPromptError> | InstanceType<typeof InvalidArgumentError> {
+  return error instanceof InvalidPromptError || error instanceof InvalidArgumentError;
+}
+
+export function joinTextContent(content: string | Array<{ text?: string }>): string {
+  return typeof content === "string" ? content : content.map((part) => part.text ?? "").join("\n");
+}
+
+// OpenAI appends top-level `instructions` after the input, so system messages taken from
+// the input are merged first and `appendedInstructions` is joined at the end.
+export function extractInstructions(
+  messages: ModelMessage[],
+  appendedInstructions?: string,
+): { instructions: string | undefined; messages: ModelMessage[] } {
+  const instructionMessages = messages.filter((message) => message.role === "system");
+  const instructions = [
+    ...instructionMessages.map((message) => joinTextContent(message.content)),
+    ...(appendedInstructions === undefined ? [] : [appendedInstructions]),
+  ];
+
+  return {
+    instructions: instructions.length > 0 ? instructions.join("\n") : undefined,
+    messages: messages.filter((message) => message.role !== "system"),
+  };
+}
+
 export function convertMessages(messages: ChatCompletionMessageParam[]): ModelMessage[] {
   const result: ModelMessage[] = [];
 
   for (const msg of messages) {
     if (msg.role === "system" || msg.role === "developer") {
-      const content = typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content);
-      result.push({ role: "system", content });
+      result.push({ role: "system", content: joinTextContent(msg.content) });
       continue;
     }
 
@@ -101,11 +138,21 @@ export function convertMessages(messages: ChatCompletionMessageParam[]): ModelMe
           if (text) content.push({ type: "text", text });
         }
         for (const tc of functionCalls) {
+          let input: unknown;
+          try {
+            input = JSON.parse(tc.function.arguments || "{}");
+          } catch {
+            throw new HTTPError({
+              status: 400,
+              message: "Assistant tool call arguments must be valid JSON",
+              data: { errorType: "invalid_request_error" },
+            });
+          }
           content.push({
             type: "tool-call",
             toolCallId: tc.id,
             toolName: tc.function.name,
-            input: JSON.parse(tc.function.arguments || "{}"),
+            input,
           });
         }
         result.push({ role: "assistant", content });
@@ -140,6 +187,38 @@ export function convertMessages(messages: ChatCompletionMessageParam[]): ModelMe
 export function convertParams(
   body: ChatCompletionCreateParamsBase & Record<string, unknown>,
 ): Record<string, unknown> {
+  const unsupportedParams = [
+    "response_format",
+    "logprobs",
+    "top_logprobs",
+    "reasoning_effort",
+    "service_tier",
+    "prediction",
+    "user",
+    "audio",
+    "functions",
+    "logit_bias",
+    "metadata",
+    "modalities",
+    "moderation",
+    "prompt_cache_key",
+    "prompt_cache_options",
+    "prompt_cache_retention",
+    "safety_identifier",
+    "store",
+    "verbosity",
+    "web_search_options",
+  ].filter((name) => body[name] != null);
+  if (body.n != null && body.n !== 1) unsupportedParams.push("n");
+  if (body.parallel_tool_calls === false) unsupportedParams.push("parallel_tool_calls");
+  if (unsupportedParams.length > 0) {
+    throw new HTTPError({
+      status: 400,
+      message: `Unsupported Chat Completions parameter: ${unsupportedParams.join(", ")}`,
+      data: { errorType: "invalid_request_error" },
+    });
+  }
+
   const params: Record<string, unknown> = {};
   if (body.temperature != null) params.temperature = body.temperature;
   if (body.top_p != null) params.topP = body.top_p;
@@ -158,7 +237,8 @@ export function convertParams(
       if (t.type !== "function") continue;
       tools[t.function.name] = {
         description: t.function.description,
-        parameters: t.function.parameters,
+        inputSchema: toJsonSchema(t.function.parameters ?? {}),
+        ...(t.function.strict === true ? { strict: true } : {}),
       };
     }
     params.tools = tools;
@@ -214,6 +294,7 @@ export function buildCompletion(
   finishReason: string | undefined,
   usage?: LanguageModelUsage,
   timestamp?: Date,
+  toolCalls?: Array<{ toolCallId: string; toolName: string; input: unknown }>,
 ): ChatCompletion {
   return {
     id,
@@ -223,7 +304,26 @@ export function buildCompletion(
     choices: [
       {
         index: 0,
-        message: { role: "assistant" as const, content: text, refusal: null },
+        message: {
+          role: "assistant" as const,
+          content: toolCalls?.length && !text ? null : text,
+          refusal: null,
+          ...(toolCalls?.length
+            ? {
+                tool_calls: toolCalls.map((toolCall): ChatCompletionMessageFunctionToolCall => ({
+                  id: toolCall.toolCallId,
+                  type: "function",
+                  function: {
+                    name: toolCall.toolName,
+                    arguments:
+                      typeof toolCall.input === "string"
+                        ? toolCall.input
+                        : JSON.stringify(toolCall.input),
+                  },
+                })),
+              }
+            : {}),
+        },
         finish_reason: mapFinishReason(finishReason),
         logprobs: null,
       },

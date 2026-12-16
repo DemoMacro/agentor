@@ -34,11 +34,11 @@
   },
   "devDependencies": {
     "@funish/basis": "0.3.0",
-    "@types/node": "25.9.1",
-    "ai": "7.0.38",
-    "chat": "4.35.0",
-    "h3": "2.0.1-rc.22",
-    "typescript": "5.9.3",
-    "vite-plus": "0.1.21"
+    "@types/node": "26.6.12",
+    "ai": "7.1.7",
+    "chat": "4.49.0",
+    "h3": "2.1.1",
+    "typescript": "7.2.0-dev.20261216.1",
+    "vite-plus": "1.11.0"
   }
 }

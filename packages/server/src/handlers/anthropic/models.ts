@@ -15,12 +15,14 @@ export function registerModels(app: H3, context: ServerContext) {
           id: cfg.id,
           type: "model" as const,
           display_name: cfg.display_name ?? cfg.id,
-          created_at: cfg.created
-            ? new Date(cfg.created * 1000).toISOString()
-            : new Date(0).toISOString(),
+          created_at: new Date((cfg.created ?? 0) * 1000).toISOString(),
+          deprecated_at: null,
+          lifecycle: cfg.lifecycle ?? "active",
+          line: null,
           capabilities: null,
           max_input_tokens: null,
           max_tokens: null,
+          retires_at: null,
         };
       });
       const ids = models.map((m) => (typeof m === "string" ? m : m.id));

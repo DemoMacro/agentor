@@ -9,6 +9,7 @@ export interface ServerModel {
   display_name?: string;
   created?: number;
   owned_by?: string;
+  lifecycle?: "active" | "deprecated" | "retired";
 }
 
 export interface ServerContext {
