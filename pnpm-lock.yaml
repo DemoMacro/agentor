@@ -10,7 +10,7 @@ importers:
     devDependencies:
       '@funish/basis':
         specifier: 0.3.0
-        version: 0.3.0(chokidar@5.0.0)(typescript@7.2.0-dev.20261216.1)
+        version: 0.3.0(typescript@7.2.0-dev.20261216.1)
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -28,7 +28,7 @@ importers:
         version: 7.2.0-dev.20261216.1
       vite-plus:
         specifier: 1.11.0
-        version: 1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)
+        version: 1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)
 
   packages/agentor: {}
 
@@ -87,7 +87,7 @@ importers:
         version: 1.21.0(zod@4.6.7)
       openai:
         specifier: 7.76.0
-        version: 7.76.0(ws@8.23.3)(zod@4.6.7)
+        version: 7.76.0(ws@8.23.4)(zod@4.6.7)
 
 packages:
 
@@ -151,8 +151,8 @@ packages:
     engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
 
-  '@babel/parser@8.1.8':
-    resolution: {integrity: sha512-vkFZwndN5f1M+pAPAYVqZo8G00Sc4UA3YnHfPbv5yKAgyPq6PwmDnX/W16/7cW3/p52EF1S6aoh+Ex8oSEGo3w==}
+  '@babel/parser@8.1.9':
+    resolution: {integrity: sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==}
     engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
 
@@ -1003,10 +1003,6 @@ packages:
       zod:
         optional: true
 
-  chokidar@5.0.0:
-    resolution: {integrity: sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw==}
-    engines: {node: '>= 20.19.0'}
-
   citty@0.2.2:
     resolution: {integrity: sha512-+6vJA3L98yv+IdfKGZHBNiGW5KHn22e/JwID0Strsz8h4S/csAu/OuICwxrg44k5MRiZHWIo8XXuJgQTriRP4w==}
 
@@ -1278,8 +1274,8 @@ packages:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
     hasBin: true
 
-  magic-string@1.5.0:
-    resolution: {integrity: sha512-BwC5l3uC6a3G0/UsDKnicfm5ZMaXbvHxwxqMuAlJ4mhdEMgkYA/+1MhKTXEbhFYfbXfiaBUHHnf0Ye0r7mTXaw==}
+  magic-string@1.5.1:
+    resolution: {integrity: sha512-moag5MKy0yEu7j9XCuhob2sKCCnflNEAS3hIDi1Pra8zmU+V+A2rLXYzIvibdYWyAXW6ZPhYBMcgGsweR+uEWA==}
 
   markdown-table@3.1.0:
     resolution: {integrity: sha512-xpeSCdM+B+6P3ncfgaB7FoDbtJ30xAe6Z18TGT7AgXJsHqCElCICZovQqdRMm7kHgpTyYv36EupqewoFFSB8vw==}
@@ -1445,7 +1441,6 @@ packages:
   openai@7.76.0:
     resolution: {integrity: sha512-eZdNlBzrTE0z0Hc98HmSSxd2a+Tlwgwul+IRBgxK6EOXAGwe6FuIPaWyHWo5CVvD3n11Djdl2EOXbrxofqVyqA==}
     engines: {node: '>=22.0.0'}
-    hasBin: true
     peerDependencies:
       '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
       '@smithy/hash-node': '>=4.3.0 <5'
@@ -1556,10 +1551,6 @@ packages:
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
 
-  readdirp@5.1.1:
-    resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
-    engines: {node: '>= 20.19.0'}
-
   remark-gfm@4.0.1:
     resolution: {integrity: sha512-1quofZ2RQ9EWdeN34S79+KExV1764+wCUGop5CPL1WGdD0ocPpu91lzPGbwWMECpEpd42kJGQwzRfyov9j4yNg==}
 
@@ -1628,8 +1619,8 @@ packages:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
     engines: {node: '>=6.0.0'}
 
-  srvx@1.0.10:
-    resolution: {integrity: sha512-3kIzb8RHaNTTuQEy/9hgh/UQudSzqYP6kZzyzBBULm1D4kGbgBU867Q/2kCfWS0X3GZuVEgmOKcY0nAXXBePXg==}
+  srvx@1.0.11:
+    resolution: {integrity: sha512-EiQ9BorpHby+cp3qjYhQ/zIV4TYW7MrFqj20c64nkpScOpSC5Vx66kvmonm61q4oWm3dlk94KpWFntbo9sLVmg==}
     engines: {node: '>=20.16.0'}
     hasBin: true
 
@@ -1647,8 +1638,8 @@ packages:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
     engines: {node: '>=20.0.0'}
 
-  tinyexec@1.5.1:
-    resolution: {integrity: sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==}
+  tinyexec@1.6.0:
+    resolution: {integrity: sha512-0NVlXz0MHQ2c6UkCEgasj3w0M8hMj3KBF1Gy35yH0yJtOowfcoRj3pei9jZYJz5a4Z4MMLL/S7/5d2Tg0fX4Cw==}
     engines: {node: '>=18'}
 
   tinyglobby@0.2.16:
@@ -1829,8 +1820,8 @@ packages:
     engines: {node: '>=20.11'}
     hasBin: true
 
-  ws@8.23.3:
-    resolution: {integrity: sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -1922,7 +1913,7 @@ snapshots:
     dependencies:
       '@babel/types': 8.1.8
 
-  '@babel/parser@8.1.8':
+  '@babel/parser@8.1.9':
     dependencies:
       '@babel/types': 8.1.8
 
@@ -1947,10 +1938,10 @@ snapshots:
       - workflow
       - zod
 
-  '@funish/basis@0.3.0(chokidar@5.0.0)(typescript@7.2.0-dev.20261216.1)':
+  '@funish/basis@0.3.0(typescript@7.2.0-dev.20261216.1)':
     dependencies:
-      '@funish/build': 0.2.0(chokidar@5.0.0)(typescript@7.2.0-dev.20261216.1)
-      c12: 4.0.0-beta.5(chokidar@5.0.0)(jiti@2.7.0)
+      '@funish/build': 0.2.0(typescript@7.2.0-dev.20261216.1)
+      c12: 4.0.0-beta.5(jiti@2.7.0)
       citty: 0.2.2
       consola: 3.4.2
       defu: 6.1.7
@@ -1980,9 +1971,9 @@ snapshots:
       - unrun
       - vue-tsc
 
-  '@funish/build@0.2.0(chokidar@5.0.0)(typescript@7.2.0-dev.20261216.1)':
+  '@funish/build@0.2.0(typescript@7.2.0-dev.20261216.1)':
     dependencies:
-      c12: 4.0.0-beta.5(chokidar@5.0.0)(jiti@2.7.0)
+      c12: 4.0.0-beta.5(jiti@2.7.0)
       citty: 0.2.2
       consola: 3.4.2
       defu: 6.1.7
@@ -2313,7 +2304,7 @@ snapshots:
       '@testing-library/dom': 10.4.2
       '@testing-library/user-event': 14.6.15(@testing-library/dom@10.4.2)
       '@vitest/browser': 5.1.2(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))(vitest@5.1.2)
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -2326,12 +2317,12 @@ snapshots:
       '@vitest/mocker': 5.1.2(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       '@vitest/utils': 5.1.2
-      magic-string: 1.5.0
+      magic-string: 1.5.1
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
-      ws: 8.23.3
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -2343,7 +2334,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
-      magic-string: 1.5.0
+      magic-string: 1.5.1
     optionalDependencies:
       vite: '@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)'
 
@@ -2355,7 +2346,7 @@ snapshots:
     dependencies:
       '@vitest/pretty-format': 5.1.2
       '@vitest/utils': 5.1.2
-      magic-string: 1.5.0
+      magic-string: 1.5.1
       pathe: 2.0.3
 
   '@vitest/spy@5.1.2': {}
@@ -2368,7 +2359,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
 
   '@vitest/utils@5.1.2':
     dependencies:
@@ -2469,7 +2460,7 @@ snapshots:
 
   ast-kit@3.0.1:
     dependencies:
-      '@babel/parser': 8.1.8
+      '@babel/parser': 8.1.9
       estree-walker: 3.0.3
       pathe: 2.0.3
 
@@ -2477,7 +2468,7 @@ snapshots:
 
   birpc@4.2.0: {}
 
-  c12@4.0.0-beta.5(chokidar@5.0.0)(jiti@2.7.0):
+  c12@4.0.0-beta.5(jiti@2.7.0):
     dependencies:
       confbox: 0.2.4
       defu: 6.1.7
@@ -2486,7 +2477,6 @@ snapshots:
       pkg-types: 2.3.1
       rc9: 3.1.0
     optionalDependencies:
-      chokidar: 5.0.0
       jiti: 2.7.0
 
   cac@7.1.1: {}
@@ -2513,11 +2503,6 @@ snapshots:
       zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
-
-  chokidar@5.0.0:
-    dependencies:
-      readdirp: 5.1.1
-    optional: true
 
   citty@0.2.2: {}
 
@@ -2621,7 +2606,7 @@ snapshots:
   h3@2.1.1:
     dependencies:
       rou3: 1.0.0
-      srvx: 1.0.10
+      srvx: 1.0.11
 
   hookable@6.1.2: {}
 
@@ -2705,7 +2690,7 @@ snapshots:
 
   lz-string@1.5.0: {}
 
-  magic-string@1.5.0:
+  magic-string@1.5.1:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
@@ -3039,18 +3024,18 @@ snapshots:
     dependencies:
       citty: 0.2.2
       pathe: 2.0.3
-      tinyexec: 1.5.1
+      tinyexec: 1.6.0
 
   obug@2.2.1: {}
 
   obug@3.0.0: {}
 
-  openai@7.76.0(ws@8.23.3)(zod@4.6.7):
+  openai@7.76.0(ws@8.23.4)(zod@4.6.7):
     optionalDependencies:
-      ws: 8.23.3
+      ws: 8.23.4
       zod: 4.6.7
 
-  oxfmt@0.83.0(vite-plus@1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)):
+  oxfmt@0.83.0(vite-plus@1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)):
     dependencies:
       tinypool: 2.2.0
     optionalDependencies:
@@ -3073,9 +3058,9 @@ snapshots:
       '@oxfmt/binding-win32-arm64-msvc': 0.83.0
       '@oxfmt/binding-win32-ia32-msvc': 0.83.0
       '@oxfmt/binding-win32-x64-msvc': 0.83.0
-      vite-plus: 1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)
+      vite-plus: 1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)
 
-  oxlint@1.98.0(vite-plus@1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)):
+  oxlint@1.98.0(vite-plus@1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)):
     optionalDependencies:
       '@oxlint/binding-android-arm-eabi': 1.98.0
       '@oxlint/binding-android-arm64': 1.98.0
@@ -3096,7 +3081,7 @@ snapshots:
       '@oxlint/binding-win32-arm64-msvc': 1.98.0
       '@oxlint/binding-win32-ia32-msvc': 1.98.0
       '@oxlint/binding-win32-x64-msvc': 1.98.0
-      vite-plus: 1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)
+      vite-plus: 1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)
 
   parse-ms@4.0.0: {}
 
@@ -3150,9 +3135,6 @@ snapshots:
       destr: 2.0.5
 
   react-is@17.0.2: {}
-
-  readdirp@5.1.1:
-    optional: true
 
   remark-gfm@4.0.1:
     dependencies:
@@ -3242,7 +3224,7 @@ snapshots:
 
   source-map-js@1.3.0: {}
 
-  srvx@1.0.10: {}
+  srvx@1.0.11: {}
 
   standardwebhooks@1.3.0:
     dependencies:
@@ -3255,7 +3237,7 @@ snapshots:
 
   tinybench@6.2.5: {}
 
-  tinyexec@1.5.1: {}
+  tinyexec@1.6.0: {}
 
   tinyglobby@0.2.16:
     dependencies:
@@ -3292,7 +3274,7 @@ snapshots:
       rolldown: 1.5.1
       rolldown-plugin-dts: 0.25.2(rolldown@1.5.1)(typescript@7.2.0-dev.20261216.1)
       semver: 7.8.0
-      tinyexec: 1.5.1
+      tinyexec: 1.6.0
       tinyglobby: 0.2.16
       tree-kill: 1.2.2
       unconfig-core: 7.5.0
@@ -3377,7 +3359,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite-plus@1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1):
+  vite-plus@1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1):
     dependencies:
       '@oxc-project/runtime': 0.162.0
       '@oxc-project/types': 0.162.0
@@ -3389,11 +3371,11 @@ snapshots:
       '@vitest/snapshot': 5.1.2
       '@vitest/spy': 5.1.2
       '@vitest/utils': 5.1.2
-      oxfmt: 0.83.0(vite-plus@1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
-      oxlint: 1.98.0(vite-plus@1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
+      oxfmt: 0.83.0(vite-plus@1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
+      oxlint: 1.98.0(vite-plus@1.11.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
       tsrs: 7.1.0-rc.5
       vite: '@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)'
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
     optionalDependencies:
       '@voidzero-dev/vite-plus-darwin-arm64': 1.11.0
       '@voidzero-dev/vite-plus-darwin-x64': 1.11.0
@@ -3439,19 +3421,19 @@ snapshots:
       - vue-tsc
       - yaml
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)):
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
-      magic-string: 1.5.0
+      magic-string: 1.5.1
       obug: 3.0.0
       picomatch: 4.0.7
       std-env: 4.3.0
       tinybench: 6.2.5
-      tinyexec: 1.5.1
+      tinyexec: 1.6.0
       tinyglobby: 0.2.17
       vite: '@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.2.0-dev.20261216.1)'
       why-is-node-running: 3.2.1
@@ -3469,7 +3451,7 @@ snapshots:
 
   why-is-node-running@3.2.1: {}
 
-  ws@8.23.3: {}
+  ws@8.23.4: {}
 
   yoctocolors@2.2.0: {}
 
